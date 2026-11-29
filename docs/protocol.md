@@ -77,3 +77,14 @@ PVP：雙方 `player:ready {ready:true}` → DRAFT_COUNTDOWN 5秒 → DRAFT。AB
 ## 即時輸入與畫面回饋
 
 Python 不逐包等待輸入 ACK；每幀檢查指令變化並立即傳送，僅相同狀態節流約 100ms。階段／世代改變時仍短暫傳送中立輸入並清除辨識歷史。`controller:status` 與輸入 ACK 增加 `inputState`（READY、NOT_PLAYING、NEUTRAL_REQUIRED、RELEASE_REQUIRED、OPPOSITE_DIRECTIONS、ACTION_LOCKED），表示接收後的目前狀態，不等同技能已執行。`input:result` 將核心執行原因、matchId、generation 同時送到本人網頁與辨識器；技能冷卻／氣量／硬直規則保持不變。網站畫面平滑緩衝為 50ms。
+
+## 辨識器氣量同步
+
+`controller:energy` 由伺服器在 PLAYING／OVERTIME 期間，隨每次 `room:state`／`match:snapshot` 投影（約 20Hz）volatile 推送給本人已配對的辨識器，供外接能量顯示或施放前檢查使用，不改變任何判定：
+
+```json
+{"protocolVersion":1,"matchId":"…","generation":3,"tick":1234,"qi":2.5,"max":6,"imbalance":false,"infinite":false,
+ "costs":{"JUMP":0,"NORMAL_ATTACK":0,"ATTACK_SKILL":3,"DEFENSE_SKILL":1,"CONTROL_SKILL":2,"ULTIMATE":6}}
+```
+
+`qi` 與 `max` 以「氣」為單位（核心內部 120 點為 1 氣），`costs` 依本席當局實際選擇的技能計算，大招只送給本人。`imbalance` 表示失衡中、耗氣技能不可施放；`infinite` 表示練習場「無限氣」對本人生效。倒數、暫停、結算與準備區不推送；辨識器應把超過約 0.5 秒沒有更新視為不可施放。扣氣、回氣、格擋耗氣、失衡與冷卻仍只由核心判定，`input:result` 照常回報結果。

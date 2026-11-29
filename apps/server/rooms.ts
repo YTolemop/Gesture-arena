@@ -1171,12 +1171,22 @@ export class RoomManager {
     };
   }
   publish(r: Room, event = "room:state") {
+    const playing = ["PLAYING", "OVERTIME"].includes(r.phase);
     for (let i = 0; i < 2; i++) {
       const p = r.players[i];
       if (p?.socket) {
         const view = this.state(r, i);
         p.socket.volatile.emit(event, view);
       }
+      // Only while qi can change or be spent; silence means "not castable".
+      if (playing && r.core && p?.controller?.socket)
+        p.controller.socket.volatile.emit("controller:energy", {
+          protocolVersion: 1,
+          matchId: r.matchId,
+          generation: p.generation,
+          tick: r.core.tick,
+          ...r.core.energy(i),
+        });
     }
     r.spectator?.socket?.volatile.emit(event, this.state(r, null));
   }

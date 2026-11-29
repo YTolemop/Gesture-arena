@@ -192,6 +192,26 @@ export class GameCore {
       a.blockStop <= this.tick
     );
   }
+  // Own-seat qi and per-label costs for an external energy display/gate.
+  energy(i: number) {
+    const a = this.actors[i];
+    const cost = (slot: "attack" | "defense" | "control" | "ultimate") =>
+      BY_ID[a.loadout[slot]]?.cost ?? 0;
+    return {
+      qi: a.qi / 120,
+      max: 6,
+      imbalance: a.imbalance > this.tick,
+      infinite: i === 0 && this.mode === "PRACTICE" && this.aids.infiniteQi,
+      costs: {
+        JUMP: 0,
+        NORMAL_ATTACK: BY_ID.normal.cost,
+        ATTACK_SKILL: cost("attack"),
+        DEFENSE_SKILL: cost("defense"),
+        CONTROL_SKILL: cost("control"),
+        ULTIMATE: cost("ultimate"),
+      },
+    };
+  }
   input(i: number, label: Label | Label[]) {
     this.actors[i].input.receive(label, this.tick);
   }
